@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef8f7">
+  <meta name="description" content="A New Year, in their words. Collect letters from friends and open them with a firework at midnight.">
+  <title>Pop My Year</title>
+  <link rel="icon" href="./assets/envelope-clock.png" type="image/png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body data-view="home">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" data-nav="home"><img src="./assets/envelope-clock.png" alt="" width="36" height="27">PopMyYear</a>
+      <a id="header-link" class="header-link" href="?view=inbox" data-nav="inbox">My Letters</a>
+    </div>
+  </header>
+
+  <main id="main" class="site-main">
+    <section id="home" class="view split creator-layout" aria-labelledby="home-title">
+      <div class="home-hero aqua-panel">
+        <p class="eyebrow">A New Year, in their words</p>
+        <h1 id="home-title" tabindex="-1">Let them make <em>your year.</em></h1>
+        <p class="intro">Invite friends to send you a New Year letter<br class="desktop-break"> to open at midnight.</p>
+        <img class="illustration hero-illustration" src="./assets/envelope-clock.png" alt="" width="380" height="265">
+      </div>
+      <div class="column home-form-column">
+        <div class="home-desktop-copy">
+          <p class="eyebrow">A little invitation. A lot of meaning.</p>
+          <h2>Make room for<br>something good.</h2>
+          <p class="intro">Create your personal link, share it with friends, and start the year with their words.</p>
+        </div>
+        <form id="create-form" class="form-stack">
+          <label for="creator-name">Your name</label>
+          <input id="creator-name" name="name" maxlength="50" autocomplete="given-name" placeholder="e.g. Phebe" required>
+          <button class="button" type="submit">Create my link</button>
+          <p id="create-error" class="error" role="alert" hidden></p>
+        </form>
+        <p class="note lock-note"><img src="./assets/lock.svg" alt="" width="14" height="14">Letters stay sealed until midnight.</p>
+        <div class="home-date rule muted"><span>Opens January 1, 2027 at 00:00</span><span>In your time zone.</span></div>
+      </div>
+    </section>
+
+    <section id="share" class="view split creator-layout share-layout" aria-labelledby="share-title" hidden>
+      <div class="share-intro">
+        <p class="eyebrow">Your invitation</p>
+        <h1 id="share-title" tabindex="-1">Your link <em>is ready.</em></h1>
+      </div>
+      <div class="invitation-card">
+        <img class="illustration" src="./assets/envelope-clock.png" alt="" width="300" height="209">
+        <p id="invitation-name" class="invitation-name"></p>
+        <p class="eyebrow rule">Open January 01, 2027 · 00:00</p>
+      </div>
+      <div class="column share-actions">
+        <p class="intro">Send this link to your friends.<br>Let the good words find you.</p>
+        <label for="public-link">Your invitation link</label>
+        <input id="public-link" readonly>
+        <button id="copy-link" class="button" type="button">Copy link</button>
+        <button id="story-save" class="button secondary" type="button">Save Story card</button>
+        <a class="text-action" href="?view=inbox" data-nav="inbox">Go to My Letters</a>
+        <p id="share-status" class="note" role="status" hidden></p>
+        <details class="recovery">
+          <summary>Save your private inbox link</summary>
+          <p class="note">Keep this link for yourself so you can open your letters on another device.</p>
+          <button id="copy-recovery" class="button secondary" type="button">Copy private link</button>
+        </details>
+        <p class="share-end note">Every letter stays private until midnight.</p>
+      </div>
+    </section>
+
+    <section id="write" class="view split write-layout" aria-labelledby="write-title" hidden>
+      <div class="column letter-intro">
+        <p class="eyebrow">01 / 02 · Your words</p>
+        <p id="recipient-name" class="recipient-name"></p>
+        <h1 id="write-title" tabindex="-1">A message to <em>make my year?</em></h1>
+        <p class="intro writing-intro">A memory, a thank-you, a wish.<br>A few honest words are enough.</p>
+        <div class="guide">
+          <strong>Need a starting point?</strong>
+          <p id="guide-question" aria-live="polite">What’s one memory of us you’ll keep?</p>
+          <button id="next-guide" class="inline-button" type="button">Another question</button>
+        </div>
+        <img class="illustration writing-illustration" src="./assets/envelope-clock.png" alt="" width="230" height="160">
+      </div>
+      <form id="write-form" class="column write-form">
+        <label for="letter-message">Your letter</label>
+        <textarea id="letter-message" name="message" maxlength="2000" placeholder="Write something they’ll want to keep…" required></textarea>
+        <div class="editor-meta note"><span>Just between you and them.</span><span id="letter-count">0 / 2,000</span></div>
+        <fieldset>
+          <legend>Sign your letter</legend>
+          <div class="signature-options">
+            <label class="choice"><input type="radio" name="signature" value="anonymous" checked><span>Anonymous</span></label>
+            <label class="choice"><input type="radio" name="signature" value="named"><span>With my name</span></label>
+          </div>
+        </fieldset>
+        <p id="write-error" class="error" role="alert" hidden></p>
+        <button class="button bottom-action" type="submit">Choose my firework</button>
+      </form>
+    </section>
+
+    <section id="choose" class="view split creator-layout choose-layout" aria-labelledby="choose-title" hidden>
+      <div class="column choose-intro">
+        <p class="eyebrow">02 / 02 · Your pop</p>
+        <h1 id="choose-title" tabindex="-1">Give your words <em>a little pop.</em></h1>
+        <p class="intro mobile-effect-description">Your choice plays at midnight.</p>
+        <div id="preview-stage" class="stage preview-stage">
+          <img id="preview-image" class="preview-image" src="./assets/fireworks/Blue-Tide.png" alt="">
+          <button id="play-preview" class="stage-button" type="button"><img src="./assets/play.svg" alt="" width="16" height="16">Preview effect</button>
+        </div>
+      </div>
+      <form id="effect-form" class="column effect-form">
+        <h2>Choose the celebration.</h2>
+        <p id="effect-description" class="intro"></p>
+        <fieldset>
+          <legend class="sr-only">Firework effect</legend>
+          <div id="effect-choices" class="effect-grid"></div>
+        </fieldset>
+        <div id="sender-field" class="form-stack" hidden>
+          <label for="sender-name">Your name</label>
+          <input id="sender-name" name="sender" maxlength="50" autocomplete="given-name" placeholder="e.g. Althea" disabled>
+        </div>
+        <p id="anonymous-note" class="note identity-note">Your letter will be sent anonymously.</p>
+        <p id="send-error" class="error" role="alert" hidden></p>
+        <button class="button bottom-action" type="submit">Seal and send</button>
+        <p class="note lock-note"><img src="./assets/lock.svg" alt="" width="14" height="14">Your words stay sealed until midnight.</p>
+      </form>
+    </section>
+
+    <section id="locked" class="view split creator-layout locked-layout" aria-labelledby="locked-title" hidden>
+      <div class="column locked-intro">
+        <p class="eyebrow">A little anticipation</p>
+        <h1 id="locked-title" tabindex="-1">My <em>Letters</em></h1>
+        <div class="count-panel aqua-panel">
+          <img src="./assets/lock-large.svg" alt="" width="41" height="41">
+          <div><strong id="sealed-count">00</strong><p id="sealed-label">sealed letters, waiting for you</p></div>
+        </div>
+        <img class="illustration locked-illustration" src="./assets/envelope-clock.png" alt="" width="300" height="209">
+      </div>
+      <div class="column locked-details">
+        <h2>January 1, 2027</h2>
+        <p id="unlock-zone" class="note">00:00 · Link creator’s time zone</p>
+        <div class="countdown" aria-label="Time until midnight">
+          <div><strong id="days">00</strong><span>days</span></div>
+          <div><strong id="hours">00</strong><span>hours</span></div>
+          <div><strong id="minutes">00</strong><span>minutes</span></div>
+        </div>
+        <p class="intro rule">Every letter adds one firework<br class="desktop-break"> to your midnight reveal.</p>
+        <button class="button bottom-action" type="button" disabled>Locked until midnight</button>
+        <p class="note lock-note"><img src="./assets/lock.svg" alt="" width="14" height="14">Something good is worth waiting for.</p>
+      </div>
+    </section>
+
+    <section id="reveal" class="view split write-layout reveal-layout" aria-labelledby="reveal-title" hidden>
+      <div class="column reveal-intro">
+        <p class="eyebrow">January 01, 2027</p>
+        <h1 id="reveal-title" tabindex="-1">Happy New Year, <em id="reveal-name"></em></h1>
+        <p id="reveal-count" class="intro"></p>
+        <div id="reveal-stage" class="stage reveal-stage"><div id="stage-decoration" class="stage-decoration" aria-hidden="true"></div></div>
+        <p class="intro reveal-caption">Every letter, a little celebration.<br>Take your time. These words are yours.</p>
+      </div>
+      <div class="column reveal-letters">
+        <div id="letter-list" class="letter-list" aria-label="Your letters"></div>
+        <p id="reveal-error" class="error" role="alert" hidden></p>
+        <p id="reveal-status" class="sr-only" role="status"></p>
+        <button id="pop-all" class="button bottom-action" type="button" hidden>Pop unopened letters</button>
+      </div>
+    </section>
+
+    <section id="message" class="view center-layout" aria-labelledby="message-title" hidden>
+      <img class="illustration" src="./assets/envelope-clock.png" alt="" width="300" height="209">
+      <h1 id="message-title" tabindex="-1"></h1>
+      <p id="message-copy" class="intro"></p>
+      <p id="message-detail" class="note" hidden></p>
+      <a id="message-action" class="button" href="./" data-nav="home">Done</a>
+    </section>
+
+    <section id="loading" class="view center-layout" aria-label="Loading" hidden><p class="intro" role="status">Opening Pop My Year…</p></section>
+    <noscript><p class="no-script">Enable JavaScript to create and open Pop My Year letters.</p></noscript>
+  </main>
+</body>
+</html>
