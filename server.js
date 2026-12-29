@@ -184,7 +184,7 @@ export function createApp({ dataDir = path.resolve(process.env.DATA_DIR ?? path.
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('X-Frame-Options', 'DENY');
-    response.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; img-src 'self' blob:; style-src 'self'; form-action 'self'");
+    response.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; img-src 'self' blob:; media-src 'self' blob:; style-src 'self'; form-action 'self'");
     try {
       const { pathname } = new URL(request.url, 'http://localhost');
       if (pathname.startsWith('/api/')) return await handleApi(request, response, pathname);

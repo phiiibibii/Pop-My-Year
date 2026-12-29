@@ -6,7 +6,7 @@ const baseHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; img-src 'self' blob:; style-src 'self'; form-action 'self'"
+  'Content-Security-Policy': "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; img-src 'self' blob:; media-src 'self' blob:; style-src 'self'; form-action 'self'"
 };
 
 class RequestError extends Error {

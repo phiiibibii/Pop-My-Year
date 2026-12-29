@@ -1,6 +1,6 @@
 import { fireworks, fireworkImage } from './fireworks.js';
 import { playFirework } from './animation.js';
-import { saveStoryCard } from './story.js';
+import { openStoryStudio } from './story.js';
 
 const $ = id => document.getElementById(id);
 const views = [...document.querySelectorAll('.view')];
@@ -24,7 +24,7 @@ let currentInbox;
 let draft;
 let sealedSubmission;
 let promptIndex = 0;
-let previewing = false;
+const activeAnimations = new WeakMap();
 let opening = false;
 
 function readLocal(key) {
@@ -229,6 +229,9 @@ function letterCard(letter, index) {
   body.textContent = letter.message;
   card.tabIndex = -1;
   card.append(top, effect, body);
+  card.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse' && !opening) void animate($('reveal-stage'), effects.get(letter.firework));
+  });
   return card;
 }
 
@@ -345,6 +348,15 @@ function buildPicker() {
     picture.alt = '';
     content.append(picture, effect.name);
     label.append(radio, content);
+    const preview = () => {
+      if (currentView !== 'choose') return;
+      void animate(content, effect);
+      void animate($('preview-stage'), effect);
+    };
+    label.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') preview(); });
+    radio.addEventListener('focus', preview);
+    radio.addEventListener('change', preview);
+    label.addEventListener('click', () => { if (radio.checked) preview(); });
     return label;
   });
   $('effect-choices').append(...options);
@@ -352,13 +364,26 @@ function buildPicker() {
     const thumbnail = new Image();
     thumbnail.src = fireworkImage(effects.get(id));
     thumbnail.alt = '';
+    thumbnail.dataset.effect = id;
+    thumbnail.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && !opening) void animate($('reveal-stage'), effects.get(id));
+    });
     $('stage-decoration').append(thumbnail);
   }
 }
 
 async function animate(stage, effect) {
+  activeAnimations.get(stage)?.abort();
+  const controller = new AbortController();
+  activeAnimations.set(stage, controller);
   stage.classList.add('is-playing');
-  try { await playFirework(stage, effect); } finally { stage.classList.remove('is-playing'); }
+  try { await playFirework(stage, effect, { signal: controller.signal }); }
+  finally {
+    if (activeAnimations.get(stage) === controller) {
+      stage.classList.remove('is-playing');
+      activeAnimations.delete(stage);
+    }
+  }
 }
 
 async function openLetters(ids, trigger) {
@@ -453,8 +478,7 @@ $('story-save').addEventListener('click', async event => {
   const button = event.currentTarget;
   button.disabled = true;
   try {
-    await saveStoryCard(currentInbox);
-    textStatus('share-status', 'Story card saved. Add your invitation link as a link sticker when you post it.');
+    await openStoryStudio(currentInbox);
   } catch (error) { textStatus('share-status', error.message); }
   finally { button.disabled = false; }
 });
@@ -488,11 +512,11 @@ $('effect-form').addEventListener('change', event => {
   if (event.target.name === 'firework') setEffect(event.target.value);
 });
 
-$('play-preview').addEventListener('click', async () => {
-  if (previewing) return;
-  previewing = true;
-  try { await animate($('preview-stage'), effects.get(draft.firework)); }
-  finally { previewing = false; }
+$('play-preview').addEventListener('click', () => {
+  if (draft) void animate($('preview-stage'), effects.get(draft.firework));
+});
+$('preview-stage').addEventListener('pointerenter', event => {
+  if (event.pointerType === 'mouse' && draft) void animate($('preview-stage'), effects.get(draft.firework));
 });
 
 $('effect-form').addEventListener('submit', async event => {

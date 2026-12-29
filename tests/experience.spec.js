@@ -1,0 +1,108 @@
+import { test, expect } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+
+const output = process.env.PREVIEW_OUTPUT_DIR;
+async function createInvitation(page) {
+  await page.goto('/');
+  await page.locator('#creator-name').fill('Althea');
+  await page.getByRole('button', { name: 'Create my link' }).click();
+  await expect(page.locator('#share')).toBeVisible();
+  return page.locator('#public-link').inputValue();
+}
+
+test('Pocket Letter has real transparency, and desktop panels fit', async ({ page }) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  const alpha = await page.locator('.brand img').evaluate(async img => {
+    await img.decode();
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let transparent = 0, opaque = 0;
+    for (let i = 3; i < d.length; i += 4) { if (d[i] === 0) transparent++; if (d[i] >= 240) opaque++; }
+    return { transparent, opaque, corner: d[3] };
+  });
+  expect(alpha.corner).toBe(0); expect(alpha.transparent).toBeGreaterThan(100000); expect(alpha.opaque).toBeGreaterThan(100000);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.locator('.site-header')).toHaveCSS('background-color', 'rgb(130, 153, 176)');
+  expect(await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage)).toContain('night-sky-desktop-hd.webp');
+  if (output) { await mkdir(output, { recursive: true }); await page.screenshot({ path: path.join(output, 'popmyyear-desktop.png'), fullPage: true }); }
+  expect(errors).toEqual([]);
+});
+
+test('hover previews each firework without changing the selected choice', async ({ page }) => {
+  const link = await createInvitation(page);
+  await page.goto(link);
+  await page.getByLabel('Your letter', { exact: true }).fill('Thank you for making this year a little brighter.');
+  await page.getByRole('button', { name: 'Choose my firework' }).click();
+  await expect(page.locator('#choose')).toBeVisible();
+  for (const name of ['rose-pop', 'blue-tide', 'crimson-gold', 'golden-hour', 'mint-spark', 'violet-bloom']) {
+    const choice = page.locator(`.effect-choice:has(input[value="${name}"])`);
+    await choice.hover();
+    await expect(choice.locator('canvas')).toHaveCount(1);
+    await expect(page.locator('#preview-stage canvas')).toHaveCount(1);
+    await expect(page.locator('input[value="blue-tide"]')).toBeChecked();
+  }
+  await page.locator('.effect-choice').filter({ hasText: 'Mint Spark' }).click();
+  await expect(page.locator('input[value="mint-spark"]')).toBeChecked();
+  await page.getByRole('button', { name: 'Seal and send' }).click();
+  await expect(page.locator('#message-title')).toHaveText('Your letter is sealed.');
+});
+
+test('Story creates a playable 1080×1920 eight-second H.264 MP4', async ({ page }) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await createInvitation(page);
+  await page.getByRole('button', { name: 'Save Story video' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Make my Story video' }).click();
+  await expect(page.locator('#story-download')).toBeVisible({ timeout: 150_000 });
+  const video = page.locator('#story-result');
+  await expect(video).toBeVisible();
+  await expect.poll(() => video.evaluate(v => v.readyState)).toBeGreaterThanOrEqual(2);
+  const info = await video.evaluate(v => ({ width: v.videoWidth, height: v.videoHeight, duration: v.duration, error: v.error?.message }));
+  expect(info.width).toBe(1080); expect(info.height).toBe(1920); expect(info.duration).toBeCloseTo(8, 1); expect(info.error).toBeUndefined();
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#story-download').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('pop-my-year-story.mp4');
+  if (output) {
+    await mkdir(output, { recursive: true });
+    await download.saveAs(path.join(output, 'popmyyear-story-althea.mp4'));
+    await video.evaluate(v => { v.pause(); v.currentTime = 2.4; });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(output, 'popmyyear-story-preview.png'), fullPage: true });
+  }
+  await page.getByRole('button', { name: 'Close Story preview' }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test.describe('mobile', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('tap preview, Story dialog and reduced-motion layout work', async ({ page }) => {
+    const link = await createInvitation(page);
+    await expect(page.locator('.site-header')).toHaveCSS('background-color', 'rgb(130, 153, 176)');
+    const sky = () => page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
+    expect(await sky()).toContain('night-sky-mobile-hd.webp');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(sky).toContain('night-sky-mobile-hd-still.png');
+    if (output) {
+      await mkdir(output, { recursive: true });
+      await page.screenshot({ path: path.join(output, 'popmyyear-mobile.png'), fullPage: true });
+    }
+    await page.getByRole('button', { name: 'Save Story video' }).tap();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(await page.getByRole('dialog').evaluate(d => d.scrollWidth <= d.clientWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Close Story preview' }).tap();
+    await page.goto(link);
+    await page.getByLabel('Your letter', { exact: true }).fill('A wish for a lovely new year.');
+    await page.getByRole('button', { name: 'Choose my firework' }).tap();
+    await page.locator('.effect-choice').filter({ hasText: 'Golden Hour' }).tap();
+    await expect(page.locator('input[value="golden-hour"]')).toBeChecked();
+    await page.getByRole('button', { name: 'Preview effect' }).tap();
+    await expect(page.locator('#preview-stage canvas')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
