@@ -45,7 +45,7 @@ body::before {
   inset: 0;
   content: '';
   pointer-events: none;
-  background: var(--sky) url('./assets/night-sky-desktop.webp?v=hd') center / cover no-repeat;
+  background: var(--sky) url('./assets/night-sky-desktop-hd.webp') center / cover no-repeat;
 }
 a { color: inherit; text-underline-offset: 0.2em; }
 button, input, textarea { font: inherit; }
@@ -191,7 +191,7 @@ input:not([type='radio']) { min-height: clamp(46px, 3.6vw, 69px); }
 
 @media (max-width: 700px) {
   :root { --gutter: clamp(18px, 5.5vw, 28px); --header-height: 64px; --block-spacing: 19px; }
-  body::before { background-image: url('./assets/night-sky-mobile.webp?v=hd'); }
+  body::before { background-image: url('./assets/night-sky-mobile-hd.webp'); }
   h1 { font-size: clamp(38px, 8.8vw, 56px); }
   .view { max-width: 550px; }
   .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 20px; }
@@ -228,10 +228,10 @@ input:not([type='radio']) { min-height: clamp(46px, 3.6vw, 69px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body::before { background-image: url('./assets/night-sky-desktop-still.png?v=hd'); }
+  body::before { background-image: url('./assets/night-sky-desktop-hd-still.png'); }
   *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
 @media (max-width: 700px) and (prefers-reduced-motion: reduce) {
-  body::before { background-image: url('./assets/night-sky-mobile-still.png?v=hd'); }
+  body::before { background-image: url('./assets/night-sky-mobile-hd-still.png'); }
 }
