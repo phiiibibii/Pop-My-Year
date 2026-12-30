@@ -1,6 +1,7 @@
 import { fireworks, fireworkImage } from './fireworks.js';
 import { playFirework } from './animation.js';
 import { openStoryStudio } from './story.js';
+import { openWrappedStudio } from './wrapped-video.js';
 
 const $ = id => document.getElementById(id);
 const views = [...document.querySelectorAll('.view')];
@@ -26,6 +27,7 @@ let sealedSubmission;
 let promptIndex = 0;
 const activeAnimations = new WeakMap();
 let opening = false;
+let displayedLetterId;
 
 function readLocal(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -193,53 +195,61 @@ function showLocked(inbox, version) {
   update();
 }
 
-function letterCard(letter, index) {
+function letterCard(letter) {
   const card = document.createElement('article');
   card.className = 'letter-card';
-  card.id = `letter-${letter.id}`;
-  if (!letter.opened) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'pop-letter';
-    button.dataset.letter = letter.id;
-    button.disabled = opening;
-    const title = document.createElement('strong');
-    title.textContent = `Sealed letter ${index + 1}`;
-    const action = document.createElement('span');
-    action.className = 'note';
-    action.textContent = 'Pop to open ↗';
-    button.append(title, action);
-    card.append(button);
-    return card;
-  }
-
-  const top = document.createElement('div');
-  top.className = 'letter-top';
+  card.tabIndex = -1;
   const sender = document.createElement('strong');
   sender.textContent = letter.sender ? `From ${letter.sender}` : 'Anonymous letter';
-  const status = document.createElement('span');
-  status.className = 'note';
-  status.textContent = 'Opened';
-  top.append(sender, status);
   const effect = document.createElement('p');
   effect.className = 'note letter-effect';
   effect.textContent = effects.get(letter.firework).name;
   const body = document.createElement('p');
   body.className = 'letter-body';
   body.textContent = letter.message;
-  card.tabIndex = -1;
-  card.append(top, effect, body);
-  card.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'mouse' && !opening) void animate($('reveal-stage'), effects.get(letter.firework));
-  });
+  card.append(sender, body, effect);
   return card;
+}
+
+function showLetterOnStage(letter, popping = false) {
+  const paper = $('reveal-paper');
+  displayedLetterId = letter?.id;
+  paper.hidden = !letter;
+  if (!letter) {
+    paper.replaceChildren();
+    return;
+  }
+  const card = letterCard(letter);
+  if (popping) card.classList.add('letter-popping');
+  paper.replaceChildren(card);
+}
+
+function letterButton(letter, index) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'letter-button';
+  button.dataset.letter = letter.id;
+  button.disabled = opening;
+  button.setAttribute('aria-controls', 'reveal-paper');
+  const title = document.createElement('strong');
+  const action = document.createElement('span');
+  if (letter.opened) {
+    title.textContent = letter.sender ? `Letter from ${letter.sender}` : 'Anonymous letter';
+    action.textContent = 'Read again';
+    button.setAttribute('aria-pressed', String(letter.id === displayedLetterId));
+  } else {
+    title.textContent = `Sealed letter ${index + 1}`;
+    action.textContent = 'Pop to open';
+  }
+  button.append(title, action);
+  return button;
 }
 
 function renderLetters() {
   const { letters } = currentInbox;
   const unopened = letters.filter(letter => !letter.opened);
   const list = $('letter-list');
-  list.replaceChildren(...letters.map(letterCard));
+  list.replaceChildren(...letters.map(letterButton));
   if (!letters.length) {
     const empty = document.createElement('p');
     empty.className = 'empty-letters';
@@ -249,15 +259,17 @@ function renderLetters() {
   const count = letters.length;
   $('reveal-count').textContent = `${count} ${count === 1 ? 'letter' : 'letters'} · ${count} ${count === 1 ? 'pop' : 'pops'}`;
   const button = $('pop-all');
-  button.hidden = !count;
-  button.disabled = opening || !unopened.length;
-  button.textContent = unopened.length ? `Pop ${unopened.length} unopened ${unopened.length === 1 ? 'letter' : 'letters'}` : 'Every letter opened ✓';
+  button.hidden = !unopened.length;
+  button.disabled = opening;
+  button.textContent = `Pop ${unopened.length} unopened ${unopened.length === 1 ? 'letter' : 'letters'}`;
+  $('play-wrapped').hidden = !count || unopened.length > 0 || opening;
 }
 
 function showReveal(inbox) {
   currentInbox = inbox;
   $('reveal-name').textContent = `${inbox.name}.`;
   textStatus('reveal-error', '');
+  showLetterOnStage(inbox.letters.find(letter => letter.opened));
   renderLetters();
   show('reveal');
 }
@@ -360,30 +372,25 @@ function buildPicker() {
     return label;
   });
   $('effect-choices').append(...options);
-  for (const id of ['blue-tide', 'golden-hour', 'rose-pop']) {
-    const thumbnail = new Image();
-    thumbnail.src = fireworkImage(effects.get(id));
-    thumbnail.alt = '';
-    thumbnail.dataset.effect = id;
-    thumbnail.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse' && !opening) void animate($('reveal-stage'), effects.get(id));
-    });
-    $('stage-decoration').append(thumbnail);
-  }
 }
 
-async function animate(stage, effect) {
+async function animate(stage, effect, options = {}) {
   activeAnimations.get(stage)?.abort();
   const controller = new AbortController();
   activeAnimations.set(stage, controller);
   stage.classList.add('is-playing');
-  try { await playFirework(stage, effect, { signal: controller.signal }); }
+  try { await playFirework(stage, effect, { ...options, signal: controller.signal }); }
   finally {
     if (activeAnimations.get(stage) === controller) {
       stage.classList.remove('is-playing');
       activeAnimations.delete(stage);
     }
   }
+}
+
+function playLetterFirework(stage, firework) {
+  const effect = effects.get(firework);
+  return animate(stage, effect, { originY: 0.5, artwork: fireworkImage(effect) });
 }
 
 async function openLetters(ids, trigger) {
@@ -395,21 +402,25 @@ async function openLetters(ids, trigger) {
   opening = true;
   textStatus('reveal-error', '');
   renderLetters();
-  let lastOpened;
+  let lastOpened = false;
   try {
-    if (stage.getBoundingClientRect().top < 0 || stage.getBoundingClientRect().bottom > innerHeight) {
-      stage.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' });
-    }
-    for (const id of ids) {
+    for (const [index, id] of ids.entries()) {
       if (version !== routeVersion) break;
       const opened = await api(inbox.id, `letters/${id}/open`, { token: ownerToken(inbox.id), method: 'POST' });
       if (version !== routeVersion) break;
-      await animate(stage, effects.get(opened.firework));
+      showLetterOnStage();
+      const { top, bottom } = stage.getBoundingClientRect();
+      if (top < 0 || bottom > innerHeight) {
+        stage.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' });
+      }
+      await playLetterFirework(stage, opened.firework);
       if (version !== routeVersion) break;
       inbox.letters.splice(inbox.letters.findIndex(letter => letter.id === id), 1, opened);
-      lastOpened = id;
+      showLetterOnStage(opened, true);
+      lastOpened = true;
       $('reveal-status').textContent = `${opened.sender ? `Letter from ${opened.sender}` : 'Anonymous letter'} opened.`;
       renderLetters();
+      if (index < ids.length - 1) await new Promise(resolve => setTimeout(resolve, reduced ? 450 : 1300));
     }
   } catch (error) {
     if (version === routeVersion) textStatus('reveal-error', error.message);
@@ -417,7 +428,7 @@ async function openLetters(ids, trigger) {
     opening = false;
     if (currentView === 'reveal') renderLetters();
     if (version === routeVersion) {
-      if (lastOpened) $(`letter-${lastOpened}`)?.focus();
+      if (lastOpened) $('reveal-paper').firstElementChild?.focus();
       else if (trigger?.isConnected) trigger.focus();
       else $('letter-list').querySelector(`[data-letter="${ids[0]}"]`)?.focus();
     }
@@ -542,11 +553,25 @@ $('effect-form').addEventListener('submit', async event => {
 
 $('letter-list').addEventListener('click', event => {
   const button = event.target.closest('[data-letter]');
-  if (button) void openLetters([button.dataset.letter], button);
+  if (!button || opening) return;
+  const letter = currentInbox.letters.find(item => item.id === button.dataset.letter);
+  if (letter.opened) {
+    showLetterOnStage(letter);
+    renderLetters();
+    $('reveal-paper').firstElementChild.focus();
+  } else {
+    void openLetters([letter.id], button);
+  }
 });
 
 $('pop-all').addEventListener('click', event => {
   void openLetters(currentInbox.letters.filter(letter => !letter.opened).map(letter => letter.id), event.currentTarget);
+});
+
+$('play-wrapped').addEventListener('click', () => {
+  if ($('letter-wrapped').open || opening || !currentInbox?.letters.length || currentInbox.letters.some(letter => !letter.opened)) return;
+  const fireworkIds = currentInbox.letters.map(letter => letter.firework);
+  openWrappedStudio({ name: currentInbox.name, fireworkIds }, fireworkImage);
 });
 
 void renderRoute({ focus: false });

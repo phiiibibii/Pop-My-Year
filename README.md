@@ -14,6 +14,8 @@ The site includes the transparent **Pocket Letter** mascot, six animated firewor
 
 Use **Save Story video** to preview a personalized, silent eight-second invitation. **Make my Story video** creates a 1080 × 1920, 30 fps H.264 MP4, which can then be downloaded or shared when the device supports file sharing. Add your public invitation link as an Instagram link sticker when you post it. The video does not contain your private inbox link. Video encoding requires WebCodecs with H.264 support; unsupported browsers show an explanation rather than downloading an incompatible file.
 
+After opening every letter, choose **Make Letter Wrapped video** for a quick vertical MP4 with the senders’ chosen fireworks, sealed envelopes, and a personalized New Year greeting. Message text and sender names stay in the private inbox.
+
 ## Run locally
 
 With Node.js 20 or newer, run `npm ci` and `npm start`, then open [localhost:3000](http://localhost:3000). The local server stores test letters in the ignored `data/` directory. The self-hosted video encoder bundle is committed in `public/vendor/`, so deploying `public/` needs no build step. After updating Mediabunny or `src/story-encoder.js`, run `npm run build` to rebuild that bundle. Its license is included in `licenses/`.

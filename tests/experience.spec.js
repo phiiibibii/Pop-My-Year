@@ -78,6 +78,42 @@ test('Story creates a playable 1080×1920 eight-second H.264 MP4', async ({ page
   expect(errors).toEqual([]);
 });
 
+test('Letter Wrapped exports a five-second MP4 without letter text or sender names', async ({ page }) => {
+  const id = 'wrapped-demo';
+  const letters = [
+    { id: 'test-1', opened: true, firework: 'blue-tide', sender: 'Sample Sender', message: 'First private sample letter.' },
+    { id: 'test-2', opened: true, firework: 'golden-hour', sender: null, message: 'Second private sample letter.' }
+  ];
+  await page.route(`**/api/inboxes/${id}/mine`, route => route.fulfill({
+    json: { id, name: 'Althea', locked: false, count: letters.length, letters }
+  }));
+  await page.addInitScript(() => {
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    window.wrappedCaptions = new Set();
+    CanvasRenderingContext2D.prototype.fillText = function (caption, ...position) {
+      if (this.canvas.width === 1080 && this.canvas.height === 1920) window.wrappedCaptions.add(String(caption));
+      return fillText.call(this, caption, ...position);
+    };
+  });
+  await page.goto(`/?view=inbox&inbox=${id}#key=${'T'.repeat(43)}`);
+  await expect(page.getByText(letters[0].message)).toBeVisible();
+  await expect(page.locator('#reveal-stage canvas, #reveal-stage img')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Make Letter Wrapped video' }).click();
+
+  const studio = page.getByRole('dialog', { name: 'Letter Wrapped' });
+  const download = studio.getByRole('link', { name: 'Download MP4' });
+  await expect(download).toBeVisible({ timeout: 100_000 });
+  await expect(download).toHaveAttribute('download', 'pop-my-year-letter-wrapped.mp4');
+  const video = studio.locator('video');
+  await expect.poll(() => video.evaluate(element => element.readyState)).toBeGreaterThanOrEqual(2);
+  const { width, height, duration } = await video.evaluate(element => ({
+    width: element.videoWidth, height: element.videoHeight, duration: element.duration
+  }));
+  expect([width, height]).toEqual([1080, 1920]);
+  expect(duration).toBeCloseTo(5, 1);
+  expect(await page.evaluate(() => [...window.wrappedCaptions].sort())).toEqual(['✦', 'HAPPY', 'NEW YEAR', 'Althea!'].sort());
+});
+
 test.describe('mobile', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 

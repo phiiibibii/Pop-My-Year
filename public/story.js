@@ -1,6 +1,7 @@
 import { drawBurst } from './animation.js';
+import { encodeStoryVideo, STORY_WIDTH as WIDTH, STORY_HEIGHT as HEIGHT } from './story-video.js';
 
-const WIDTH = 1080, HEIGHT = 1920, DURATION = 8, FPS = 30;
+const DURATION = 8;
 const aqua = { id: 'blue-tide', turn: 10, colors: ['#7eccce', '#ddf3f0', '#f6eada'] };
 const sand = { id: 'golden-hour', turn: 22, colors: ['#f6eada', '#7eccce', '#fff8ed'] };
 let artPromise;
@@ -68,39 +69,9 @@ export function drawStory(ctx, invitation, art, seconds) {
   text(ctx, 'A new year, in their words.', 540, 1752, '400 30px "DM Sans"', '#405f65', 'center');
 }
 
-export async function createStoryVideo(invitation, { onProgress = () => {}, signal } = {}) {
-  const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, Quality, canEncodeVideo } = await import('./vendor/story-encoder.js');
-  const quality = new Quality({ bitrate: 5_000_000 });
-  if (!await canEncodeVideo('avc', { width: WIDTH, height: HEIGHT, quality })) {
-    throw new Error('MP4 export needs a browser with H.264 video encoding. Try the latest Chrome, Edge, or Safari.');
-  }
+export async function createStoryVideo(invitation, options) {
   const art = await loadArt();
-  const canvas = document.createElement('canvas'); canvas.width = WIDTH; canvas.height = HEIGHT;
-  const ctx = canvas.getContext('2d', { alpha: false });
-  if (!ctx) throw new Error('Your browser could not create the video canvas.');
-  const target = new BufferTarget();
-  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
-  const source = new CanvasSource(canvas, { codec: 'avc', quality, keyFrameInterval: 2 });
-  output.addVideoTrack(source, { frameRate: FPS });
-  try {
-    await output.start();
-    for (let frame = 0; frame < DURATION * FPS; frame++) {
-      signal?.throwIfAborted();
-      drawStory(ctx, invitation, art, frame / FPS);
-      await source.add(frame / FPS, 1 / FPS);
-      if (frame % 6 === 0) {
-        onProgress(Math.round(frame / (DURATION * FPS) * 100));
-        await new Promise(resolve => setTimeout(resolve, 0));
-      }
-    }
-    source.close();
-    await output.finalize();
-    onProgress(100);
-    return new Blob([target.buffer], { type: 'video/mp4' });
-  } catch (error) {
-    await output.cancel();
-    throw error;
-  }
+  return encodeStoryVideo(DURATION, (ctx, seconds) => drawStory(ctx, invitation, art, seconds), options);
 }
 
 export async function openStoryStudio(invitation) {
