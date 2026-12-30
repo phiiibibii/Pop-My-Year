@@ -153,7 +153,7 @@ function setEffect(id) {
 
 function showPicker() {
   const named = draft.signature === 'named';
-  $('effect-description').textContent = `Your choice plays when ${currentInvitation.name} opens your letter at midnight.`;
+  $('effect-description').textContent = `Plays when ${currentInvitation.name} opens your letter.`;
   $('sender-field').hidden = !named;
   $('sender-name').disabled = !named;
   $('sender-name').required = named;
@@ -168,7 +168,6 @@ function showShare(inbox) {
   currentInbox = inbox;
   $('invitation-name').textContent = `Letters for ${inbox.name}`;
   $('public-link').value = pageUrl({ to: inbox.id }).href;
-  $('copy-link').textContent = 'Copy link';
   textStatus('share-status', '');
   show('share');
 }
@@ -178,7 +177,7 @@ function showLocked(inbox, version) {
   const start = performance.now();
   const pad = number => String(number).padStart(2, '0');
   $('sealed-count').textContent = pad(inbox.count);
-  $('sealed-label').textContent = inbox.count === 1 ? 'sealed letter, waiting for you' : 'sealed letters, waiting for you';
+  $('sealed-label').textContent = inbox.count === 1 ? 'sealed letter' : 'sealed letters';
   $('unlock-zone').textContent = `00:00 · ${inbox.timeZone.replaceAll('_', ' ')}`;
   show('locked');
 
@@ -253,11 +252,11 @@ function renderLetters() {
   if (!letters.length) {
     const empty = document.createElement('p');
     empty.className = 'empty-letters';
-    empty.textContent = 'No letters yet. Share your invitation to give friends a place to write.';
+    empty.textContent = 'No letters yet. Share your invitation link.';
     list.append(empty);
   }
   const count = letters.length;
-  $('reveal-count').textContent = `${count} ${count === 1 ? 'letter' : 'letters'} · ${count} ${count === 1 ? 'pop' : 'pops'}`;
+  $('reveal-count').textContent = `${count} ${count === 1 ? 'letter' : 'letters'}`;
   const button = $('pop-all');
   button.hidden = !unopened.length;
   button.disabled = opening;
@@ -299,8 +298,8 @@ async function renderRoute({ quietly = false, focus = true } = {}) {
       const step = params.get('step');
       if (step === 'sealed' && sealedSubmission?.recipientId === receiverId) {
         const copy = Date.now() < currentInvitation.opensAt
-          ? `${currentInvitation.name} can open your words at midnight with the firework you chose.`
-          : `${currentInvitation.name} can now open your words with the firework you chose.`;
+          ? `${currentInvitation.name} can open it at midnight.`
+          : `${currentInvitation.name} can open it now.`;
         return showMessage('Your letter is sealed.', copy, { detail: sealedSubmission.effect.name });
       }
       configureDraft(currentInvitation);
@@ -469,7 +468,6 @@ $('create-form').addEventListener('submit', async event => {
 $('copy-link').addEventListener('click', async () => {
   try {
     await copyValue($('public-link').value, $('public-link'));
-    $('copy-link').textContent = '✓ Link copied';
     textStatus('share-status', 'Invitation link copied.');
   } catch (error) {
     $('public-link').select();

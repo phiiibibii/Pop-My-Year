@@ -40,12 +40,9 @@ export function drawStory(ctx, invitation, art, seconds) {
   }
   ctx.drawImage(art, 100, 181, 68, 68);
   text(ctx, 'PopMyYear', 183, 230, '700 36px "DM Sans"');
-  round(ctx, 817, 187, 160, 57, 28, '#ddf3f0');
-  text(ctx, '20 / 27', 897, 226, '600 25px "DM Sans"', '#104d55', 'center');
   text(ctx, 'Meet me', 100, 408, '600 112px "DM Sans"');
   text(ctx, 'at midnight.', 100, 539, 'italic 144px "Instrument Serif"');
   round(ctx, 80, 623, 920, 868, [44, 44, 120, 44], '#104d55');
-  text(ctx, 'LET THE GOOD WORDS FIND YOU', 540, 704, '600 24px "DM Sans"', '#ddf3f0', 'center');
 
   ctx.save();
   ctx.beginPath(); ctx.roundRect(80, 623, 920, 868, [44, 44, 120, 44]); ctx.clip();
@@ -62,11 +59,7 @@ export function drawStory(ctx, invitation, art, seconds) {
   ctx.drawImage(art, -187, -187, 374, 374); ctx.restore();
   text(ctx, 'A NEW YEAR LETTER FOR', 540, 1250, '600 25px "DM Sans"', '#bce9e6', 'center');
   text(ctx, invitation.name, 540, 1368, fitText(ctx, invitation.name, 780, 112, 'italic {size}px "Instrument Serif"'), '#eef8f7', 'center');
-  text(ctx, 'SEALED UNTIL JANUARY 01 · 00:00', 540, 1438, '500 23px "DM Sans"', '#bce9e6', 'center');
-
-  round(ctx, 255, 1570, 570, 104, 52, '#f6eada');
-  text(ctx, 'Your link sticker goes here ↗', 540, 1635, '500 29px "DM Sans"', '#104d55', 'center');
-  text(ctx, 'A new year, in their words.', 540, 1752, '400 30px "DM Sans"', '#405f65', 'center');
+  text(ctx, 'OPENS JANUARY 1 · 00:00', 540, 1438, '500 23px "DM Sans"', '#bce9e6', 'center');
 }
 
 export async function createStoryVideo(invitation, options) {
@@ -90,7 +83,7 @@ export async function openStoryStudio(invitation) {
   const controller = new AbortController();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let raf, url, videoFile;
-  status.textContent = 'Preview your invitation. Add a link sticker when you post.';
+  status.hidden = true;
   exportButton.disabled = false; exportButton.hidden = false;
   progress.hidden = true; download.hidden = true; share.hidden = true; result.hidden = true;
   canvas.hidden = false;
@@ -111,10 +104,11 @@ export async function openStoryStudio(invitation) {
   dialog.querySelector('[data-close-story]').onclick = () => dialog.close();
   exportButton.onclick = async () => {
     exportButton.disabled = true; progress.hidden = false; progress.value = 0;
-    status.textContent = 'Making your video… Keep this page open.';
+    status.hidden = false;
+    status.textContent = 'Making video…';
     try {
       const blob = await createStoryVideo(invitation, { signal: controller.signal, onProgress: percent => {
-        progress.value = percent; status.textContent = 'Making your video… ' + percent + '%';
+        progress.value = percent;
       } });
       controller.signal.throwIfAborted();
       videoFile = new File([blob], 'pop-my-year-story.mp4', { type: 'video/mp4' });
@@ -124,7 +118,7 @@ export async function openStoryStudio(invitation) {
       cancelAnimationFrame(raf); canvas.hidden = true;
       result.src = url; result.hidden = false; result.play().catch(() => {});
       share.hidden = !navigator.canShare?.({ files: [videoFile] });
-      status.textContent = 'Ready! Download your MP4, then add your invitation link as a link sticker.';
+      status.textContent = 'Add your invitation link as a sticker in Instagram.';
     } catch (error) {
       if (!controller.signal.aborted) {
         status.textContent = error.message; exportButton.disabled = false; progress.hidden = true;

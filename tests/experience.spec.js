@@ -11,6 +11,17 @@ async function createInvitation(page) {
   return page.locator('#public-link').inputValue();
 }
 
+async function captureVideoCaptions(page) {
+  await page.addInitScript(() => {
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    window.videoCaptions = new Set();
+    CanvasRenderingContext2D.prototype.fillText = function (caption, ...position) {
+      if (this.canvas.width === 1080 && this.canvas.height === 1920) window.videoCaptions.add(String(caption));
+      return fillText.call(this, caption, ...position);
+    };
+  });
+}
+
 test('Pocket Letter has real transparency, and desktop panels fit', async ({ page }) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
@@ -52,6 +63,7 @@ test('hover previews each firework without changing the selected choice', async 
 
 test('Story creates a playable 1080×1920 eight-second H.264 MP4', async ({ page }) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await captureVideoCaptions(page);
   await createInvitation(page);
   await page.getByRole('button', { name: 'Save Story video' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -62,6 +74,9 @@ test('Story creates a playable 1080×1920 eight-second H.264 MP4', async ({ page
   await expect.poll(() => video.evaluate(v => v.readyState)).toBeGreaterThanOrEqual(2);
   const info = await video.evaluate(v => ({ width: v.videoWidth, height: v.videoHeight, duration: v.duration, error: v.error?.message }));
   expect(info.width).toBe(1080); expect(info.height).toBe(1920); expect(info.duration).toBeCloseTo(8, 1); expect(info.error).toBeUndefined();
+  expect(await page.evaluate(() => [...window.videoCaptions])).toEqual([
+    'PopMyYear', 'Meet me', 'at midnight.', 'A NEW YEAR LETTER FOR', 'Althea', 'OPENS JANUARY 1 · 00:00'
+  ]);
   const downloadPromise = page.waitForEvent('download');
   await page.locator('#story-download').click();
   const download = await downloadPromise;
@@ -87,14 +102,7 @@ test('Letter Wrapped exports a five-second MP4 without letter text or sender nam
   await page.route(`**/api/inboxes/${id}/mine`, route => route.fulfill({
     json: { id, name: 'Althea', locked: false, count: letters.length, letters }
   }));
-  await page.addInitScript(() => {
-    const fillText = CanvasRenderingContext2D.prototype.fillText;
-    window.wrappedCaptions = new Set();
-    CanvasRenderingContext2D.prototype.fillText = function (caption, ...position) {
-      if (this.canvas.width === 1080 && this.canvas.height === 1920) window.wrappedCaptions.add(String(caption));
-      return fillText.call(this, caption, ...position);
-    };
-  });
+  await captureVideoCaptions(page);
   await page.goto(`/?view=inbox&inbox=${id}#key=${'T'.repeat(43)}`);
   await expect(page.getByText(letters[0].message)).toBeVisible();
   await expect(page.locator('#reveal-stage canvas, #reveal-stage img')).toHaveCount(0);
@@ -111,7 +119,7 @@ test('Letter Wrapped exports a five-second MP4 without letter text or sender nam
   }));
   expect([width, height]).toEqual([1080, 1920]);
   expect(duration).toBeCloseTo(5, 1);
-  expect(await page.evaluate(() => [...window.wrappedCaptions].sort())).toEqual(['✦', 'HAPPY', 'NEW YEAR', 'Althea!'].sort());
+  expect(await page.evaluate(() => [...window.videoCaptions].sort())).toEqual(['✦', 'HAPPY', 'NEW YEAR', 'Althea!'].sort());
 });
 
 test.describe('mobile', () => {
