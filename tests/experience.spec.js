@@ -141,6 +141,8 @@ test('Letter Wrapped exports a five-second MP4 without letter text or sender nam
   await captureVideoCaptions(page);
   await page.goto(`/?view=inbox&inbox=${id}#key=${'T'.repeat(43)}`);
   await expect(page.getByText(letters[0].message)).toBeVisible();
+  expect(await page.locator('.letter-body').evaluate(element => getComputedStyle(element).fontFamily)).toContain('Courier Prime');
+  expect(await page.locator('.letter-card strong').evaluate(element => getComputedStyle(element).fontFamily)).toContain('Lobster Two');
   await expect(page.locator('#reveal-stage canvas, #reveal-stage img')).toHaveCount(0);
   await page.getByRole('button', { name: 'Make Letter Wrapped video' }).click();
 
@@ -155,7 +157,10 @@ test('Letter Wrapped exports a five-second MP4 without letter text or sender nam
   }));
   expect([width, height]).toEqual([1080, 1920]);
   expect(duration).toBeCloseTo(5, 1);
-  expect(await page.evaluate(() => [...window.videoCaptions].sort())).toEqual(['✦', 'HAPPY', 'NEW YEAR', 'Althea!'].sort());
+  expect(await page.evaluate(() => [...window.videoCaptions].sort())).toEqual(['✦', 'Happy', 'New Year', 'Althea!'].sort());
+  expect(await page.evaluate(() => [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family))).toEqual(
+    expect.arrayContaining(['Courier Prime', 'Lobster Two'])
+  );
 });
 
 test.describe('mobile', () => {

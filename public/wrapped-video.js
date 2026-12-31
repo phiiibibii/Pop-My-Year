@@ -7,6 +7,8 @@ const POP_SECONDS = 1.12;
 const BURST_SECONDS = 0.66;
 const ENVELOPE_START = 0.49;
 const CLIP_SECONDS = 55;
+const GREETING_FONT = 'italic 700 150px "Lobster Two", Georgia, serif';
+const NAME_FONT = '400 48px "Courier Prime", "Courier New", monospace';
 
 async function loadImage(src) {
   const image = new Image();
@@ -84,6 +86,53 @@ function drawEnvelope(ctx, index, seconds) {
   ctx.restore();
 }
 
+function drawGreeting(ctx, name, elapsed) {
+  const entry = Math.max(0, Math.min(1, (elapsed - 0.38) / 0.5));
+  if (!entry) return;
+  const scale = 0.55 + 0.45 * (1 - (1 - entry) ** 3);
+  const width = 738;
+  const height = 666;
+
+  ctx.save();
+  ctx.globalAlpha = entry;
+  ctx.translate(WIDTH / 2, HEIGHT / 2);
+  ctx.scale(scale, scale);
+  ctx.rotate(-0.025);
+
+  let x = -width / 2;
+  let y = -height / 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  for (const [stepX, stepY, steps] of [
+    [width / 22, 0, 22], [0, height / 20, 20], [-width / 22, 0, 22], [0, -height / 20, 20]
+  ]) {
+    for (let step = 0; step < steps; step++) {
+      ctx.quadraticCurveTo(x + stepX / 2 + stepY * 0.66, y + stepY / 2 - stepX * 0.66, x + stepX, y + stepY);
+      x += stepX;
+      y += stepY;
+    }
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#effffd';
+  ctx.shadowColor = '#03142e96';
+  ctx.shadowBlur = 42;
+  ctx.shadowOffsetY = 10;
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+
+  ctx.beginPath();
+  ctx.roundRect(-width / 2 + 28, -height / 2 + 28, width - 56, height - 56, 18);
+  ctx.strokeStyle = '#acd5de';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  label(ctx, '✦', 0, -187, '70px Georgia, serif', '#377e87', 100);
+  label(ctx, 'Happy', 0, -46, GREETING_FONT, '#104d55', 620);
+  label(ctx, 'New Year', 0, 108, GREETING_FONT, '#104d55', 620);
+  label(ctx, `${name}!`, 0, 223, NAME_FONT, '#31646a', 570);
+  ctx.restore();
+}
+
 function drawFrame(ctx, plan, clip, seconds) {
   const { sky, sprites, name } = plan;
   ctx.drawImage(sky, 0, 0, WIDTH, HEIGHT);
@@ -94,21 +143,12 @@ function drawFrame(ctx, plan, clip, seconds) {
   const elapsed = seconds - scene.start;
   if (scene.finale) {
     for (const [id, offset, x, y] of [
-      ['golden-hour', 0.05, 250, 625],
-      ['golden-hour', 0.52, 830, 1320]
+      ['golden-hour', 0.05, 244, 590],
+      ['golden-hour', 0.52, 836, 1330]
     ]) {
       drawArtworkBurst(ctx, sprites.get(id), effects.get(id), (elapsed - offset) / 1.65, x, y, 190);
     }
-    const entry = Math.max(0, Math.min(1, (elapsed - 0.38) / 0.5));
-    ctx.save();
-    ctx.globalAlpha = entry;
-    ctx.translate(WIDTH / 2, 970);
-    const scale = 0.55 + 0.45 * (1 - (1 - entry) ** 3);
-    ctx.scale(scale, scale);
-    label(ctx, 'HAPPY', 0, -112, '700 148px "DM Sans", sans-serif', '#fff1cc', 910);
-    label(ctx, 'NEW YEAR', 0, 25, '700 148px "DM Sans", sans-serif', '#fff1cc', 910);
-    label(ctx, `${name}!`, 0, 175, 'italic 125px "Instrument Serif", Georgia, serif', '#b8ecea', 860);
-    ctx.restore();
+    drawGreeting(ctx, name, elapsed);
   } else {
     const effect = effects.get(scene.firework);
     if (elapsed < BURST_SECONDS) {
@@ -120,8 +160,8 @@ function drawFrame(ctx, plan, clip, seconds) {
 
 export async function prepareWrappedVideo({ name, fireworkIds }, fireworkImage) {
   await Promise.all([
-    document.fonts.load('italic 125px "Instrument Serif"'),
-    document.fonts.load('700 148px "DM Sans"')
+    document.fonts.load(GREETING_FONT),
+    document.fonts.load(NAME_FONT)
   ]);
   const clips = makeClips(fireworkIds);
   const ids = new Set(['golden-hour', ...fireworkIds]);

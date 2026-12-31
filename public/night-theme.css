@@ -12,6 +12,21 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('./assets/courier-prime.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Lobster Two';
+  src: url('./assets/lobster-two-bold-italic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
   --mist: #effffd;
   --aqua: #b0fffb;
@@ -33,6 +48,8 @@
   --header-height: clamp(64px, 5.3vw, 82px);
   --sans: 'DM Sans', system-ui, sans-serif;
   --serif: 'Instrument Serif', Georgia, serif;
+  --typewriter: 'Courier Prime', 'Courier New', monospace;
+  --handwritten: 'Lobster Two', Georgia, serif;
   color-scheme: light;
 }
 
@@ -144,7 +161,7 @@ input:not([type='radio']) { min-height: clamp(46px, 3.6vw, 69px); }
 .inline-button { min-height: 35px; justify-self: start; padding: 0; border: 0; background: none; color: var(--deep); font-size: 0.88em; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .writing-illustration { margin-top: auto; width: min(65%, 307px); height: auto; }
 .write-form { gap: clamp(9px, 1vw, 19px); }
-.write-form textarea { min-height: clamp(240px, 28vw, 546px); resize: vertical; }
+.write-form textarea { min-height: clamp(240px, 28vw, 546px); resize: vertical; font-family: var(--typewriter); line-height: 1.55; }
 .write-form .bottom-action { margin-top: auto; }
 .editor-meta { text-align: right; }
 .signature-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -250,9 +267,9 @@ body:has(.story-studio[open]) { overflow: hidden; }
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
-.letter-card strong { font-size: clamp(14px, 1.25vw, 18px); font-weight: 650; }
+.letter-card strong { display: block; font: italic 700 clamp(27px, 3vw, 41px)/1.15 var(--handwritten); }
 .letter-card:focus-visible { outline-offset: 5px; }
-.letter-body { margin-block: 12px 19px; font-family: var(--serif); font-size: clamp(26px, 2.8vw, 41px); font-style: italic; line-height: 1.2; white-space: pre-wrap; }
+.letter-body { margin-block: 16px 22px; font: 400 clamp(17px, 1.65vw, 24px)/1.6 var(--typewriter); white-space: pre-wrap; }
 .letter-effect { border-top: 1px solid var(--line); padding-top: 10px; }
 .letter-popping { animation: letter-rise 540ms cubic-bezier(0.22, 0.82, 0.25, 1) both; }
 @keyframes letter-rise {
