@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#8299b0">
+  <meta name="theme-color" content="#effffd">
   <meta name="description" content="A New Year, in their words. Collect letters from friends and open them with a firework at midnight.">
   <title>Pop My Year</title>
   <link rel="icon" href="./assets/pocket-letter.png" type="image/png">
@@ -51,13 +51,7 @@
         <input id="public-link" readonly>
         <button id="copy-link" class="button" type="button">Copy link</button>
         <button id="story-save" class="button secondary" type="button">Save Story video</button>
-        <a class="text-action" href="?view=inbox" data-nav="inbox">My Letters</a>
         <p id="share-status" class="note" role="status" hidden></p>
-        <details class="recovery">
-          <summary>Save your private inbox link</summary>
-          <p class="note">Keep this link private. It opens your inbox on another device.</p>
-          <button id="copy-recovery" class="button secondary" type="button">Copy private link</button>
-        </details>
       </div>
     </section>
 
@@ -119,9 +113,8 @@
           <img src="./assets/lock-large.svg" alt="" width="41" height="41">
           <div><strong id="sealed-count">00</strong><p id="sealed-label">sealed letters</p></div>
         </div>
-        <img class="illustration locked-illustration" src="./assets/pocket-letter.png" alt="" width="300" height="300">
       </div>
-      <div class="column locked-details">
+      <div id="locked-details" class="column locked-details">
         <h2>Opens January 1, 2027</h2>
         <p id="unlock-zone" class="note">00:00 · Link creator’s time zone</p>
         <div class="countdown" aria-label="Time until midnight">
@@ -129,6 +122,12 @@
           <div><strong id="hours">00</strong><span>hours</span></div>
           <div><strong id="minutes">00</strong><span>minutes</span></div>
         </div>
+        <details id="inbox-recovery" class="recovery">
+          <summary>Private inbox link</summary>
+          <p class="note">Keep this link private. It opens your inbox on another device.</p>
+          <button id="copy-recovery" class="button secondary" type="button">Copy private link</button>
+          <p id="recovery-status" class="note" role="status" hidden></p>
+        </details>
       </div>
     </section>
 
@@ -140,7 +139,7 @@
       <div id="reveal-stage" class="stage reveal-stage">
         <div id="reveal-paper" class="reveal-paper" hidden></div>
       </div>
-      <div class="reveal-letters">
+      <div id="reveal-letters" class="reveal-letters">
         <div id="letter-list" class="letter-list" aria-label="Your letters"></div>
         <p id="reveal-error" class="error" role="alert" hidden></p>
         <p id="reveal-status" class="sr-only" role="status"></p>

@@ -36,10 +36,46 @@ test('Pocket Letter has real transparency, and desktop panels fit', async ({ pag
   });
   expect(alpha.corner).toBe(0); expect(alpha.transparent).toBeGreaterThan(100000); expect(alpha.opaque).toBeGreaterThan(100000);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await expect(page.locator('.site-header')).toHaveCSS('background-color', 'rgb(130, 153, 176)');
+  await expect(page.locator('.site-header')).toHaveCSS('background-color', 'rgb(239, 255, 253)');
+  await expect(page.locator('html')).toHaveCSS('scrollbar-color', 'rgb(129, 192, 247) rgb(11, 24, 51)');
   expect(await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage)).toContain('night-sky-desktop-hd.webp');
   if (output) { await mkdir(output, { recursive: true }); await page.screenshot({ path: path.join(output, 'popmyyear-desktop.png'), fullPage: true }); }
+  const createLink = page.getByRole('button', { name: 'Create my link' });
+  await createLink.hover();
+  await expect(createLink).toHaveCSS('translate', '0px -3px');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(createLink).toHaveCSS('translate', 'none');
   expect(errors).toEqual([]);
+});
+
+test('The sharing page has one copy button and inbox recovery is in My Letters', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const publicLink = await createInvitation(page);
+  const inbox = new URL(publicLink).searchParams.get('to');
+  const share = page.locator('#share');
+  await expect(share.getByRole('button', { name: /Copy/ })).toHaveCount(1);
+  if (output) await page.screenshot({ path: path.join(output, 'popmyyear-share.png'), fullPage: true });
+  await share.getByRole('button', { name: 'Copy link', exact: true }).click();
+  await expect(share.getByRole('status')).toHaveText('Invitation link copied.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(publicLink);
+
+  await page.route(`**/api/inboxes/${inbox}/mine`, route => route.fulfill({
+    json: {
+      id: inbox, name: 'Althea', count: 0, timeZone: 'Asia/Manila', locked: true, letters: [],
+      serverNow: Date.UTC(2026, 11, 30), opensAt: Date.UTC(2026, 11, 31, 16)
+    }
+  }));
+  await page.getByRole('link', { name: 'My Letters', exact: true }).click();
+  const locked = page.locator('#locked');
+  await expect(locked).toBeVisible();
+  await expect(locked.locator('img[src*="pocket-letter"]')).toHaveCount(0);
+  if (output) await page.screenshot({ path: path.join(output, 'popmyyear-my-letters.png'), fullPage: true });
+  await locked.getByText('Private inbox link', { exact: true }).click();
+  await locked.getByRole('button', { name: 'Copy private link' }).click();
+  await expect(locked.getByRole('status')).toHaveText('Private inbox link copied.');
+  const recovery = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+  expect(recovery.searchParams.get('inbox')).toBe(inbox);
+  expect(new URLSearchParams(recovery.hash.slice(1)).get('key')).toMatch(/^[\w-]{43}$/);
 });
 
 test('hover previews each firework without changing the selected choice', async ({ page }) => {
@@ -127,7 +163,7 @@ test.describe('mobile', () => {
 
   test('tap preview, Story dialog and reduced-motion layout work', async ({ page }) => {
     const link = await createInvitation(page);
-    await expect(page.locator('.site-header')).toHaveCSS('background-color', 'rgb(130, 153, 176)');
+    await expect(page.locator('.site-header')).toHaveCSS('background-color', 'rgb(239, 255, 253)');
     const sky = () => page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
     expect(await sky()).toContain('night-sky-mobile-hd.webp');
     await page.emulateMedia({ reducedMotion: 'reduce' });

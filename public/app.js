@@ -96,7 +96,7 @@ function show(view, focus = true) {
     icon.src = './assets/back.svg';
     icon.alt = '';
     header.prepend(icon);
-  } else if (['share', 'locked', 'reveal'].includes(view)) {
+  } else if (view === 'locked' || view === 'reveal') {
     setNav(header, 'share', 'My link', pageUrl({ view: 'share', inbox: currentInbox?.id ?? previousInbox }));
   } else {
     setNav(header, 'inbox', 'My Letters', pageUrl({ view: 'inbox', ...(previousInbox ? { inbox: previousInbox } : {}) }));
@@ -106,6 +106,12 @@ function show(view, focus = true) {
   if (changed && focus) {
     window.scrollTo(0, 0);
     title?.focus({ preventScroll: true });
+  }
+  if (changed && (view === 'locked' || view === 'reveal')) {
+    const recovery = $('inbox-recovery');
+    $(view === 'locked' ? 'locked-details' : 'reveal-letters').append(recovery);
+    recovery.open = false;
+    textStatus('recovery-status', '');
   }
 }
 
@@ -479,8 +485,8 @@ $('copy-recovery').addEventListener('click', async () => {
   const inbox = currentInbox;
   try {
     await copyValue(pageUrl({ view: 'inbox', inbox: inbox.id }, ownerToken(inbox.id)).href);
-    textStatus('share-status', 'Private inbox link copied.');
-  } catch (error) { textStatus('share-status', error.message); }
+    textStatus('recovery-status', 'Private inbox link copied.');
+  } catch (error) { textStatus('recovery-status', error.message); }
 });
 
 $('story-save').addEventListener('click', async event => {
